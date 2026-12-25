@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>棉線織帶配色</title>
+<meta name="claude:search" content="棉線織帶的配色構圖工具。畫面是一台木框織布機，上面有一條長方形織帶，可以選構圖、點色塊換線、整排或逐格上色、套用配色、調整尺寸，並看每色用線量與由下往上的織法順序。也可稱為編織圖樣設計器、掛毯配色器。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171b2a);--ink:light-dark(#1f2438,#f0e8da);--soft:light-dark(#5b6072,#b9b9c0);--line:light-dark(#d9dae0,#3b4157);--stage:light-dark(#e9c3b4,#4a3539);--pick:light-dark(#1f2438,#e2bd49);--onpick:light-dark(#fff,#1f2438)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC",sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.stage{background:var(--stage)}
+canvas{display:block;width:100%;cursor:pointer;position:sticky;top:0}
+.side{padding:28px clamp(16px,3vw,44px);max-width:660px}
+h1{font-size:clamp(32px,4vw,44px);line-height:1.1;margin:0 0 8px;font-weight:900}
+h2{font-size:18px;margin:28px 0 10px}
+p{margin:0 0 8px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--pick);color:var(--onpick);border-color:var(--pick)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #4f8fb5;outline-offset:2px}
+#yarns{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+#yarns button{display:flex;align-items:center;gap:10px;padding:6px 10px;text-align:left;line-height:1.25;font-size:15px}
+#yarns small{display:block;font-size:13px;opacity:.8}
+.dot{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid #0003;background:var(--c)}
+#schemes button{display:grid;gap:6px;padding:8px 12px}
+.bar{display:flex;height:12px;width:104px}.bar i{flex:1;background:var(--c)}
+.size{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+label{font-size:14px;color:var(--soft);display:block}
+input[type=number]{font:inherit;width:100%;height:44px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);padding:0 10px}
+input[type=color]{width:52px;height:44px;border:1px solid var(--line);border-radius:8px;background:none;padding:4px}
+.fix{display:flex;align-items:center;gap:12px;margin-top:10px}
+.low{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px 56px;max-width:1240px;margin:auto;padding:20px clamp(16px,4vw,48px) 56px}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:112px 72px minmax(0,1fr);gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+li>b{font-weight:500;white-space:nowrap}
+#use li{grid-template-columns:28px minmax(0,1fr) auto}
+.sw{display:flex;height:26px}.sw i{background:var(--c)}
+@media(max-width:680px){canvas{position:static}main,.low{grid-template-columns:minmax(0,1fr)}li{grid-template-columns:108px 44px minmax(0,1fr)}}
+</style></head><body>
+<main>
+<div class="stage"><canvas id="cv" role="img" aria-label="織布機上的長方形織帶預覽"></canvas></div>
+<div class="side">
+<h1>棉線織帶配色</h1>
+<p>先選線，再點織帶上的色塊換色。</p>
+<h2>構圖</h2><div class="row" id="comps"></div>
+<h2>我的線</h2><div id="yarns"></div>
+<div class="fix"><input type="color" id="tone"><label for="tone" id="toneL"></label></div>
+<h2>上色方式</h2>
+<div class="row" id="tools"><button data-t="area">整塊</button><button data-t="line">整排</button><button data-t="cell">逐格</button><button id="undo">復原</button><button id="redo">重做</button></div>
+<h2>配色</h2>
+<div class="row" id="schemes"></div>
+<div class="row" style="margin-top:8px"><button id="rand">隨機配色</button></div>
+<h2>尺寸</h2>
+<div class="size"><div><label for="w">寬（cm）</label><input type="number" id="w" min="3" max="19" step="1"></div><div><label for="h">長（cm）</label><input type="number" id="h" min="10" max="30" step="1"></div><div><label for="g">經線間距（cm）</label><input type="number" id="g" min="0.3" max="1.2" step="0.1"></div></div>
+<p style="margin-top:8px;font-size:14px">間距請量織布機相鄰兩條經線的距離，0.6 是從商品圖估的。改尺寸、換配色會重畫構圖，可按復原。</p>
+</div></main>
+<section class="low">
+<div><h2>織的順序，由下往上</h2><ol id="steps"></ol></div>
+<div><h2>用線量估算</h2><ol id="use"></ol><p style="margin-top:12px;font-size:14px">緯線以每公分 4 排、多留 20% 計算。實際用量會隨壓緊程度改變。</p>
+<button id="copy">複製織法</button></div>
+</section>
+<script>
+{
+const $=i=>document.getElementById(i);
+const Y=[['13','膚色','#f2e8d6',1],['8','丈青','#232940',1],['65','藍鼠','#7690a2',1],['64','霧藍','#96b0c0',2],['37','淺鮭紅','#dab2a3',2],['28','櫻粉','#b3767a',1],['36','暗橄欖','#46493a',1],['33','樺樹白','#a29178',1],['26','湖水綠','#62c4bc',1],['18','芥末黃','#d2af3b',1]].map(([id,name,hex,n])=>({id,name,hex,n}));
+const WARP='#e4dfcd',CH=.5;
+// 角色順序：底、深線、上塊主、上塊斜、點綴、下塊主、下塊斜、收邊
+const S=[['傍晚海邊',[0,1,4,5,9,3,2,6]],['霧藍晨光',[0,2,3,0,4,7,3,1]],['橄欖與土',[0,6,7,4,9,6,7,5]],['湖水夏天',[0,1,8,3,9,4,5,2]],['櫻與樺木',[0,5,4,7,6,5,4,7]]];
+// [高度, 類型, 色a, 色b]：s 單色、v 直條、c 格紋、/ 與 \\ 斜切
+const BAND=[[4,'s',7],[1,'s',0],[3,'v',1,0],[1,'s',0],[5,'s',3],[2,'s',4],[4,'c',1,0],[1,'s',5],[1,'s',0],[1,'s',5],[5,'s',2],[2,'s',1],[3,'v',6,0],[2,'s',4],[4,'s',5],[4,'c',7,2],[1,'s',0],[1,'s',1],[1,'s',0],[4,'s',6]];
+const DIAG=[[3,'s',0],[6,'s',7],[1,'s',0],[2,'s',1],[1,'s',0],[15,'\\',2,3],[1,'s',0],[2,'s',4],[1,'s',0],[12,'/',5,6],[1,'s',0],[2,'s',1],[3,'s',0]];
+const stack=L=>(C,R)=>{const T=L.reduce((a,p)=>a+p[0],0),out=[];let acc=0;
+ for(const [n,t,a,b] of L){const y0=Math.round(acc/T*R);acc+=n;const H=Math.round(acc/T*R)-y0;
+  for(let y=0;y<H;y++){const k=Math.round((y+.5)/H*C);out.push(Array.from({length:C},(_,x)=>(t==='v'?x%2:t==='c'?(x+(y>>1))%2:t==='\\'?x<k:t==='/'?x>=C-k:0)?b:a))}}
+ return out};
+const dashes=(C,R)=>{const g=Array.from({length:R},()=>Array(C).fill(0)),q=[1,5,4,6,3,7,2],L=[.4,.3,.55,.35,.25,.5],X=[0,.7,.25,1,.45,.1,.85];
+ for(let y=2,i=0;y<R-2;i++,y+=i%3?2:3){const n=Math.max(2,Math.round(L[i%6]*C)),x=Math.round(X[i%7]*(C-n));g[y].fill(q[i%7],x,x+n)}return g};
+const diamond=(C,R)=>{const m=(R-1)/2,c=(C-1)/2;return Array.from({length:R},(_,y)=>{const d=Math.abs(y-m),e=y===1||y===R-2,w=C*.38*(1-d/(R*.3));
+ return Array.from({length:C},(_,x)=>e?1:Math.abs(x-c)<=(d<.6?C*.4:w)&&d<R*.3?(d<.6?1:0):7)})};
+const COMP={band:['拼色格紋',6,25,stack(BAND)],dash:['米底短線',6,22,dashes],dia:['中央菱形',10,12,diamond],diag:['斜切色塊',12,25,stack(DIAG)]};
+let st={c:'band',w:6,h:25,g:.6,r:S[0][1].slice(),cells:null},yarn=9,tool='area',undo=[],redo=[],ox=0,oy=0,cw=0,ch=0,down=false,last='';
+const cols=()=>Math.max(4,Math.round(st.w/st.g)),rows=()=>Math.round(st.h/CH);
+function compose(){st.cells=COMP[st.c][3](cols(),rows()).map(a=>a.map(v=>st.r[v]))}
+const copy=()=>JSON.parse(JSON.stringify(st));
+function mark(){undo.push(copy());if(undo.length>60)undo.shift();redo=[]}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const shade=(h,f)=>`rgb(${rgb(h).map(v=>Math.max(0,Math.min(255,Math.round(v*f)))).join()})`;
+function draw(){const c=$('cv'),W=c.clientWidth,D=Math.min(2,devicePixelRatio||1);if(!W)return;
+ const C=cols(),R=rows(),u=Math.min(W/(st.w+7),Math.min(900,Math.max(560,innerHeight))/(st.h+9)),H=u*(st.h+9),L=W/2-u*13.5,Z=H-u*40;c.style.height=H+'px';c.width=W*D;c.height=H*D;
+ const x=c.getContext('2d');x.scale(D,D);
+ const box=(a,b,w,h,col,r=u*.25)=>{x.fillStyle=col;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()};
+ cw=u*st.g;ch=u*CH;ox=(W-cw*C)/2;oy=H-u*4.2-ch*R;
+ x.fillStyle='#0002';x.fillRect(L+u*1.4,Z+u*1.2,u*25.2,u*38.6);
+ for(const a of [.6,24.6]){box(L+u*a,Z,u*1.8,u*39.5,'#d9b27f');x.fillStyle='#fff3';x.fillRect(L+u*(a+.2),Z+u*.3,u*.35,u*38.9)}
+ for(const b of [1,36.5]){box(L+u*1.4,Z+u*b,u*24.2,u*2,'#e6c493');x.fillStyle='#a87c4a55';x.fillRect(L+u*1.6,Z+u*(b+1.65),u*23.8,u*.35)}
+ x.strokeStyle=WARP;x.lineWidth=Math.max(1,u*.15);
+ for(let i=0;i<C;i++){const a=ox+cw*(i+.5);x.fillStyle='#7d5930';x.fillRect(a-u*.12,Z+u,u*.24,u);x.fillRect(a-u*.12,Z+u*37.5,u*.24,u);x.beginPath();x.moveTo(a,Z+u*1.5);x.lineTo(a,Z+u*38);x.stroke()}
+ x.fillStyle='#0003';x.fillRect(ox+u*.25,oy+u*.25,cw*C,ch*R);
+ for(let r=0;r<R;r++)for(let i=0;i<C;i++){const h=Y[st.cells[r][i]].hex,a=ox+i*cw,b=oy+r*ch;x.fillStyle=shade(h,.76);x.fillRect(a,b,cw+.5,ch+.5)}
+ for(let r=0;r<R;r++)for(let i=0;i<C;i++){const h=Y[st.cells[r][i]].hex,a=ox+i*cw,b=oy+r*ch,p=ch/2;
+  for(let k=0;k<2;k++){const up=(i+k)%2;x.fillStyle=shade(h,up?1.03:.9);x.beginPath();x.ellipse(a+cw/2,b+p*(k+.5),cw*(up?.54:.4),p*(up?.52:.4),0,0,7);x.fill();
+   if(up){x.fillStyle='#ffffff26';x.beginPath();x.ellipse(a+cw/2,b+p*(k+.36),cw*.34,p*.14,0,0,7);x.fill()}}}}
+const runs=a=>{const o=[];for(const v of a){const l=o[o.length-1];l&&l[0]===v?l[1]++:o.push([v,1])}return o};
+const alt=q=>q.length>3&&q.every((v,i)=>v[1]===1&&(i<2||v[0]===q[i-2][0]));
+function steps(){const o=[];for(let i=st.cells.length-1;i>=0;i--){const q=runs(st.cells[i]),l=o[o.length-1],two=q.length===2,tri=q.length===3&&q[0][0]===q[2][0];
+  const k=q.map(v=>two||tri?v[0]:v.join('x')).join(),d=l?q[0][1]-l.end[0][1]:0,sg=Math.sign(d);
+  // 三段圖形只在同方向變寬或變窄時併成一步
+  const ok=l&&l.k===k&&(!tri||(sg===0&&q[1][1]===l.end[1][1]&&!l.sg)||(sg&&(!l.sg||l.sg===sg)&&l.end[0][1]-q[0][1]===l.end[2][1]-q[2][1]));
+  if(ok){l.n++;l.end=q;l.all.push(q);l.sg=l.sg||sg}else o.push({k,n:1,start:q,end:q,all:[q],sg:0})}
+ let at=0;return o.map(s=>{const a=at;at+=s.n*CH;const q=s.start,N=v=>Y[v].name;let t;
+  if(q.length===1)t=N(q[0][0]);
+  else if(alt(q))t=`${N(q[0][0])}、${N(q[1][0])}一排一色輪流，${N(q[0][0])}蓋住第 1 條經線`;
+  else if(q.length===2){const m=s.end[0][1]-q[0][1];t=`${N(q[0][0])}／${N(q[1][0])}，交界`+(m?`從第 ${q[0][1]} 條經線往${m>0?'右':'左'}移到第 ${s.end[0][1]} 條`:`在第 ${q[0][1]} 條經線`)}
+  else if(s.sg)t=`${N(q[0][0])}底，中間${N(q[1][0])}從 ${q[1][1]} 條經線${s.sg<0?'加寬':'縮窄'}到 ${s.end[1][1]} 條`;
+  else{const n={};q.forEach(v=>n[v[0]]=(n[v[0]]||0)+v[1]);const b=q.length===3&&q[0][0]===q[2][0]?q[0][0]:+Object.keys(n).sort((x,y)=>n[y]-n[x])[0];let x=0;const z=[];for(const [v,c] of q){if(v!==b)z.push(`第 ${x+1}${c>1?'–'+(x+c):''} 條經線${N(v)}`);x+=c}t=`${N(b)}底，${z.join('、')}`}
+  return {...s,t,range:`${a}–${at} cm`,picks:s.n*CH*4}})}
+function usage(){const n={};st.cells.flat().forEach(v=>n[v]=(n[v]||0)+1);return Object.entries(n).map(([v,c])=>[+v,c*st.g*CH*4*1.2/100]).sort((a,b)=>b[1]-a[1])}
+const sw=q=>q.map(([v,n])=>`<i style="flex:${n};--c:${Y[v].hex}"></i>`).join('');
+function panel(){
+ $('yarns').innerHTML=Y.map((y,i)=>`<button data-y="${i}" aria-pressed="${i===yarn}"><span class="dot" style="--c:${y.hex}"></span><span>${y.name}<small>N3-${y.id}，${y.n} 球</small></span></button>`).join('');
+ $('tone').value=Y[yarn].hex;$('toneL').textContent=`跟實物有色差的話，對著線調整「${Y[yarn].name}」`;
+ document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tool));
+ $('cv').style.touchAction=tool==='area'?'manipulation':'none';
+ $('comps').innerHTML=Object.entries(COMP).map(([k,c])=>`<button data-c="${k}" aria-pressed="${k===st.c}">${c[0]}</button>`).join('');
+ $('schemes').innerHTML=S.map((s,i)=>`<button data-s="${i}" aria-pressed="${s[1].join()===st.r.join()}"><span class="bar">${s[1].map(v=>`<i style="--c:${Y[v].hex}"></i>`).join('')}</span>${s[0]}</button>`).join('');
+ for(const k of 'whg')$(k).value=st[k];
+ $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
+ $('steps').innerHTML=steps().map(s=>`<li><b>${s.range}</b><span class="sw">${sw(s.all[s.all.length>>1])}</span><span>${s.t}，${s.picks} 排</span></li>`).join('');
+ const C=cols();
+ $('use').innerHTML=usage().map(([v,m])=>`<li><span class="dot" style="--c:${Y[v].hex}"></span><span>${Y[v].name}</span><b>約 ${m.toFixed(1)} m／${Y[v].n*168} m</b></li>`).join('')+`<li><span class="dot" style="--c:${WARP}"></span><span>米白 1.5mm（經線 ${C} 條）</span><b>約 ${(C*.45).toFixed(1)} m／150 m</b></li>`}
+const state=()=>({st,yarn,tool,tones:Y.map(y=>y.hex)});
+function show(){draw();panel();try{localStorage.setItem('weave-v1',JSON.stringify(state()))}catch{}}
+function load(d){if(!d?.st?.cells)return;
+ // 舊版存檔沒有構圖欄位；沒改過的直接換成新構圖，改過的保留
+ if(!COMP[d.st.c]){const now=st;st={...d.st,c:'diag'};compose();const same=JSON.stringify(st.cells)===JSON.stringify(d.st.cells);st=now;if(same)return;d.st.c='diag'}
+ st=d.st;yarn=d.yarn??9;tool=d.tool||'area';d.tones?.forEach((h,i)=>{if(Y[i]&&/^#[0-9a-f]{6}$/i.test(h))Y[i].hex=h})}
+function paint(e,first){const b=$('cv').getBoundingClientRect(),i=Math.floor((e.clientX-b.left-ox)/cw),r=Math.floor((e.clientY-b.top-oy)/ch),G=st.cells;
+ if(r<0||i<0||r>=G.length||i>=G[0].length){last='';return}
+ const key=r+','+i;if(!first&&key===last)return;last=key;
+ const old=G[r][i];
+ if(tool==='area'){if(old===yarn)return;mark();const q=[[r,i]];while(q.length){const [a,c]=q.pop();if(G[a]?.[c]!==old)continue;G[a][c]=yarn;q.push([a+1,c],[a-1,c],[a,c+1],[a,c-1])}show();return}
+ if(tool==='line'?G[r].every(v=>v===yarn):old===yarn)return;
+ if(!down){mark();down=true}
+ if(tool==='line')G[r].fill(yarn);else G[r][i]=yarn;draw()}
+const cv=$('cv');let held=false;
+cv.addEventListener('click',e=>{if(tool==='area')paint(e,true)});
+cv.addEventListener('pointerdown',e=>{if(tool==='area')return;held=true;cv.setPointerCapture(e.pointerId);paint(e,true)});
+cv.addEventListener('pointermove',e=>{if(held)paint(e)});
+for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>{if(held){held=down=false;show()}});
+$('yarns').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){yarn=+b.dataset.y;show();document.querySelector(`[data-y="${yarn}"]`).focus()}});
+$('tools').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){tool=b.dataset.t;show()}});
+const setRoles=r=>{mark();st.r=r.slice();compose();show()};
+$('schemes').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setRoles(S[b.dataset.s][1])});
+$('comps').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;mark();const k=b.dataset.c;st.c=k;st.w=Math.round(COMP[k][1]);st.h=Math.round(COMP[k][2]);compose();show();document.querySelector(`[data-c="${k}"]`).focus()});
+$('rand').onclick=()=>{const a=[1,2,3,4,5,6,7,8,9];for(let i=8;i;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}setRoles([0,...a.slice(0,7)])};
+const step=(a,b)=>{if(a.length){b.push(copy());st=a.pop();show()}};
+$('undo').onclick=()=>step(undo,redo);$('redo').onclick=()=>step(redo,undo);
+addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&e.target.tagName!=='INPUT'){e.preventDefault();e.shiftKey?step(redo,undo):step(undo,redo)}});
+for(const k of 'whg')$(k).addEventListener('change',e=>{const el=e.target,v=Math.min(+el.max,Math.max(+el.min,+el.value||st[k]));if(v===st[k]){el.value=v;return}mark();st[k]=k==='g'?Math.round(v*10)/10:Math.round(v);compose();show()});
+$('tone').addEventListener('change',e=>{Y[yarn].hex=e.target.value;show()});
+$('copy').onclick=async()=>{const t=`織帶 ${st.w} × ${st.h} cm，經線 ${cols()} 條，由下往上\n`+steps().map(s=>`${s.range}：${s.t}，${s.picks} 排`).join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='已複製'}catch{$('copy').textContent='無法複製，請直接選取左側文字'}setTimeout(()=>$('copy').textContent='複製織法',2000)};
+compose();
+try{load(JSON.parse(localStorage.getItem('weave-v1')))}catch{}
+const start=d=>{load(d);show()};
+const hot=window.claude?.hot;hot?.snapshot?.(state);
+hot?.ready?hot.ready(start):start(hot?.data);
+const ro=new ResizeObserver(draw);ro.observe(document.querySelector('.stage'));
+}
+</script></body></html>
