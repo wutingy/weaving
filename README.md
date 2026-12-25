@@ -3,6 +3,7 @@
 框織機的配色工具與筆記。
 
 - `color-planner.html`：配色構圖工具，直接雙擊用瀏覽器開啟，不用起 server。
+- `first-coaster.html`：第一個作品「芥末黃杯墊」的織法步驟。
 - `frame_loom_weaving_tutorials_guide.md`：框織教學整理。
 
 ## 樣式參考

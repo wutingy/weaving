@@ -92,7 +92,8 @@ const diamond=(C,R)=>{const m=(R-1)/2,c=(C-1)/2;return Array.from({length:R},(_,
 const MIXS=[[4,'s',6],[9,'s',ply(5,6)],[4,'s',5],[1,'s',0],[7,'v',6,5],[1,'s',0],[4,'s',3],[9,'s',ply(2,3)],[4,'s',2],[1,'s',0],[7,'v',3,2],[1,'s',0]];
 const COAST=[[6,'s',ply(0,7)],[3,'s',0],[11,'s',7]];
 const SC=[['暗橄欖',6],['丈青',1],['芥末黃',9]].map(([n,v])=>[n,[0,1,4,5,9,3,2,v],[v,v,0,ply(0,v)]]);
-const COMP={band:['拼色格紋',6,25,stack(BAND)],dash:['米底短線',6,22,dashes],dia:['中央菱形',10,12,diamond],diag:['斜切色塊',12,25,stack(DIAG)],mix:['混織試片',8,26,stack(MIXS)],coast:['三段杯墊',10,10,stack(COAST),SC]};
+const SC2=[2,1,0].map(i=>[SC[i][0],SC[i][1],[SC[i][1][7],SC[i][1][7],SC[i][2][3]]]);
+const COMP={band:['拼色格紋',6,25,stack(BAND)],dash:['米底短線',6,22,dashes],dia:['中央菱形',10,12,diamond],diag:['斜切色塊',12,25,stack(DIAG)],mix:['混織試片',8,26,stack(MIXS)],coast:['三段杯墊',10,10,stack(COAST),SC],duo:['兩段杯墊',10,10,stack([[6,'s',ply(0,7)],[14,'s',7]]),SC2]};
 let st={c:'band',w:6,h:25,g:.6,r:S[0][1].slice(),cells:null},yarn=9,yarn2=0,mix='one',tool='area',undo=[],redo=[],ox=0,oy=0,cw=0,ch=0,down=false,last='';
 const cols=()=>Math.max(4,Math.round(st.w/st.g)),rows=()=>Math.round(st.h/CH);
 const list=()=>COMP[st.c][4]||S;
