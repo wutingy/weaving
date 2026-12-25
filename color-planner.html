@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <title>棉線織帶配色</title>
-<meta name="claude:search" content="棉線織帶的配色構圖工具。畫面是一台木框織布機，上面有一條長方形織帶，可以選構圖、點色塊換線、整排或逐格上色、套用配色、調整尺寸，並看每色用線量與由下往上的織法順序。也可稱為編織圖樣設計器、掛毯配色器。">
+<meta name="claude:search" content="棉線織帶的配色構圖工具。畫面是一台木框織布機，上面有一條長方形織帶，可以選構圖、點色塊換線、兩色混織、整排或逐格上色、套用配色、調整尺寸，並看每色用線量與由下往上的織法順序。也可稱為編織圖樣設計器、掛毯配色器。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
@@ -30,6 +30,7 @@ button:disabled{opacity:.4;cursor:default}
 .size{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 label{font-size:14px;color:var(--soft);display:block}
 input[type=number]{font:inherit;width:100%;height:44px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);padding:0 10px}
+select{font:inherit;height:44px;min-width:180px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 10px}
 input[type=color]{width:52px;height:44px;border:1px solid var(--line);border-radius:8px;background:none;padding:4px}
 .fix{display:flex;align-items:center;gap:12px;margin-top:10px}
 .low{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px 56px;max-width:1240px;margin:auto;padding:20px clamp(16px,4vw,48px) 56px}
@@ -48,6 +49,10 @@ li>b{font-weight:500;white-space:nowrap}
 <h2>構圖</h2><div class="row" id="comps"></div>
 <h2>我的線</h2><div id="yarns"></div>
 <div class="fix"><input type="color" id="tone"><label for="tone" id="toneL"></label></div>
+<h2>混織</h2>
+<div class="row" id="mixes"><button data-m="one">單色</button><button data-m="ply">兩色合股</button><button data-m="alt">兩色輪流</button></div>
+<div id="second" hidden><label for="yarn2" style="margin-top:10px">搭配的第二色</label><select id="yarn2"></select></div>
+<p id="mixT" style="margin-top:8px;font-size:14px"></p>
 <h2>上色方式</h2>
 <div class="row" id="tools"><button data-t="area">整塊</button><button data-t="line">整排</button><button data-t="cell">逐格</button><button id="undo">復原</button><button id="redo">重做</button></div>
 <h2>配色</h2>
@@ -67,6 +72,10 @@ li>b{font-weight:500;white-space:nowrap}
 const $=i=>document.getElementById(i);
 const Y=[['13','膚色','#f2e8d6',1],['8','丈青','#232940',1],['65','藍鼠','#7690a2',1],['64','霧藍','#96b0c0',2],['37','淺鮭紅','#dab2a3',2],['28','櫻粉','#b3767a',1],['36','暗橄欖','#46493a',1],['33','樺樹白','#a29178',1],['26','湖水綠','#62c4bc',1],['18','芥末黃','#d2af3b',1]].map(([id,name,hex,n])=>({id,name,hex,n}));
 const WARP='#e4dfcd',CH=.5;
+// 格子的值：0–9 是單色，100+10a+b 是 a、b 兩色合股
+const ply=(a,b)=>a===b?a:100+10*Math.min(a,b)+Math.max(a,b),parts=v=>v<100?[v]:[Math.floor(v/10)%10,v%10];
+const name=v=>parts(v).map(i=>Y[i].name).join('＋')+(v<100?'':'合股');
+const css=v=>{const [a,b]=parts(v).map(i=>Y[i].hex);return b?`repeating-linear-gradient(60deg,${a} 0 3px,${b} 3px 6px)`:a};
 // 角色順序：底、深線、上塊主、上塊斜、點綴、下塊主、下塊斜、收邊
 const S=[['傍晚海邊',[0,1,4,5,9,3,2,6]],['霧藍晨光',[0,2,3,0,4,7,3,1]],['橄欖與土',[0,6,7,4,9,6,7,5]],['湖水夏天',[0,1,8,3,9,4,5,2]],['櫻與樺木',[0,5,4,7,6,5,4,7]]];
 // [高度, 類型, 色a, 色b]：s 單色、v 直條、c 格紋、/ 與 \\ 斜切
@@ -80,10 +89,11 @@ const dashes=(C,R)=>{const g=Array.from({length:R},()=>Array(C).fill(0)),q=[1,5,
  for(let y=2,i=0;y<R-2;i++,y+=i%3?2:3){const n=Math.max(2,Math.round(L[i%6]*C)),x=Math.round(X[i%7]*(C-n));g[y].fill(q[i%7],x,x+n)}return g};
 const diamond=(C,R)=>{const m=(R-1)/2,c=(C-1)/2;return Array.from({length:R},(_,y)=>{const d=Math.abs(y-m),e=y===1||y===R-2,w=C*.38*(1-d/(R*.3));
  return Array.from({length:C},(_,x)=>e?1:Math.abs(x-c)<=(d<.6?C*.4:w)&&d<R*.3?(d<.6?1:0):7)})};
-const COMP={band:['拼色格紋',6,25,stack(BAND)],dash:['米底短線',6,22,dashes],dia:['中央菱形',10,12,diamond],diag:['斜切色塊',12,25,stack(DIAG)]};
-let st={c:'band',w:6,h:25,g:.6,r:S[0][1].slice(),cells:null},yarn=9,tool='area',undo=[],redo=[],ox=0,oy=0,cw=0,ch=0,down=false,last='';
+const MIXS=[[4,'s',6],[9,'s',ply(5,6)],[4,'s',5],[1,'s',0],[7,'v',6,5],[1,'s',0],[4,'s',3],[9,'s',ply(2,3)],[4,'s',2],[1,'s',0],[7,'v',3,2],[1,'s',0]];
+const COMP={band:['拼色格紋',6,25,stack(BAND)],dash:['米底短線',6,22,dashes],dia:['中央菱形',10,12,diamond],diag:['斜切色塊',12,25,stack(DIAG)],mix:['混織試片',8,26,stack(MIXS)]};
+let st={c:'band',w:6,h:25,g:.6,r:S[0][1].slice(),cells:null},yarn=9,yarn2=0,mix='one',tool='area',undo=[],redo=[],ox=0,oy=0,cw=0,ch=0,down=false,last='';
 const cols=()=>Math.max(4,Math.round(st.w/st.g)),rows=()=>Math.round(st.h/CH);
-function compose(){st.cells=COMP[st.c][3](cols(),rows()).map(a=>a.map(v=>st.r[v]))}
+function compose(){st.cells=COMP[st.c][3](cols(),rows()).map(a=>a.map(v=>{const [m,n]=parts(v).map(i=>st.r[i]);return n===undefined?m:ply(m,n)}))}
 const copy=()=>JSON.parse(JSON.stringify(st));
 function mark(){undo.push(copy());if(undo.length>60)undo.shift();redo=[]}
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
@@ -99,8 +109,12 @@ function draw(){const c=$('cv'),W=c.clientWidth,D=Math.min(2,devicePixelRatio||1
  x.strokeStyle=WARP;x.lineWidth=Math.max(1,u*.15);
  for(let i=0;i<C;i++){const a=ox+cw*(i+.5);x.fillStyle='#7d5930';x.fillRect(a-u*.12,Z+u,u*.24,u);x.fillRect(a-u*.12,Z+u*37.5,u*.24,u);x.beginPath();x.moveTo(a,Z+u*1.5);x.lineTo(a,Z+u*38);x.stroke()}
  x.fillStyle='#0003';x.fillRect(ox+u*.25,oy+u*.25,cw*C,ch*R);
- for(let r=0;r<R;r++)for(let i=0;i<C;i++){const h=Y[st.cells[r][i]].hex,a=ox+i*cw,b=oy+r*ch;x.fillStyle=shade(h,.76);x.fillRect(a,b,cw+.5,ch+.5)}
- for(let r=0;r<R;r++)for(let i=0;i<C;i++){const h=Y[st.cells[r][i]].hex,a=ox+i*cw,b=oy+r*ch,p=ch/2;
+ for(let r=0;r<R;r++)for(let i=0;i<C;i++){const h=Y[parts(st.cells[r][i])[0]].hex,a=ox+i*cw,b=oy+r*ch;x.fillStyle=shade(h,.76);x.fillRect(a,b,cw+.5,ch+.5)}
+ for(let r=0;r<R;r++)for(let i=0;i<C;i++){const v=st.cells[r][i],h=Y[parts(v)[0]].hex,a=ox+i*cw,b=oy+r*ch,p=ch/2;
+  if(v>99){const [m,n]=parts(v).map(q=>Y[q].hex),up=(i+r)%2,z=Math.abs(Math.sin(i*12.9898+r*78.233)*43758.5453)%1,f=up?1.03:.9;
+   x.save();x.beginPath();x.ellipse(a+cw/2,b+p,cw*(up?.54:.42),p*(up?1.02:.8),0,0,7);x.clip();x.fillStyle=shade(z<.5?m:n,f);x.fillRect(a-cw,b-p,cw*3,ch*2);
+   x.fillStyle=shade(z<.5?n:m,f);x.beginPath();x.ellipse(a+cw*(.2+z*.6),b+p*(.55+(z*7%1)*.9),cw*(.3+(z*13%1)*.25),p*.42,-.35,0,7);x.fill();
+   if(up){x.fillStyle='#ffffff22';x.beginPath();x.ellipse(a+cw/2,b+p*.45,cw*.34,p*.16,0,0,7);x.fill()}x.restore();continue}
   for(let k=0;k<2;k++){const up=(i+k)%2;x.fillStyle=shade(h,up?1.03:.9);x.beginPath();x.ellipse(a+cw/2,b+p*(k+.5),cw*(up?.54:.4),p*(up?.52:.4),0,0,7);x.fill();
    if(up){x.fillStyle='#ffffff26';x.beginPath();x.ellipse(a+cw/2,b+p*(k+.36),cw*.34,p*.14,0,0,7);x.fill()}}}}
 const runs=a=>{const o=[];for(const v of a){const l=o[o.length-1];l&&l[0]===v?l[1]++:o.push([v,1])}return o};
@@ -110,18 +124,21 @@ function steps(){const o=[];for(let i=st.cells.length-1;i>=0;i--){const q=runs(s
   // 三段圖形只在同方向變寬或變窄時併成一步
   const ok=l&&l.k===k&&(!tri||(sg===0&&q[1][1]===l.end[1][1]&&!l.sg)||(sg&&(!l.sg||l.sg===sg)&&l.end[0][1]-q[0][1]===l.end[2][1]-q[2][1]));
   if(ok){l.n++;l.end=q;l.all.push(q);l.sg=l.sg||sg}else o.push({k,n:1,start:q,end:q,all:[q],sg:0})}
- let at=0;return o.map(s=>{const a=at;at+=s.n*CH;const q=s.start,N=v=>Y[v].name;let t;
+ let at=0;return o.map(s=>{const a=at;at+=s.n*CH;const q=s.start,N=name;let t;
   if(q.length===1)t=N(q[0][0]);
   else if(alt(q))t=`${N(q[0][0])}、${N(q[1][0])}一排一色輪流，${N(q[0][0])}蓋住第 1 條經線`;
   else if(q.length===2){const m=s.end[0][1]-q[0][1];t=`${N(q[0][0])}／${N(q[1][0])}，交界`+(m?`從第 ${q[0][1]} 條經線往${m>0?'右':'左'}移到第 ${s.end[0][1]} 條`:`在第 ${q[0][1]} 條經線`)}
   else if(s.sg)t=`${N(q[0][0])}底，中間${N(q[1][0])}從 ${q[1][1]} 條經線${s.sg<0?'加寬':'縮窄'}到 ${s.end[1][1]} 條`;
   else{const n={};q.forEach(v=>n[v[0]]=(n[v[0]]||0)+v[1]);const b=q.length===3&&q[0][0]===q[2][0]?q[0][0]:+Object.keys(n).sort((x,y)=>n[y]-n[x])[0];let x=0;const z=[];for(const [v,c] of q){if(v!==b)z.push(`第 ${x+1}${c>1?'–'+(x+c):''} 條經線${N(v)}`);x+=c}t=`${N(b)}底，${z.join('、')}`}
-  return {...s,t,range:`${a}–${at} cm`,picks:s.n*CH*4}})}
-function usage(){const n={};st.cells.flat().forEach(v=>n[v]=(n[v]||0)+1);return Object.entries(n).map(([v,c])=>[+v,c*st.g*CH*4*1.2/100]).sort((a,b)=>b[1]-a[1])}
-const sw=q=>q.map(([v,n])=>`<i style="flex:${n};--c:${Y[v].hex}"></i>`).join('');
+  return {...s,t,range:`${a}–${at} cm`,picks:s.n*CH*(q.every(v=>v[0]>99)?2:4)}})}
+function usage(){const n={};st.cells.flat().forEach(v=>{const k=parts(v);k.forEach(i=>n[i]=(n[i]||0)+1/k.length)});return Object.entries(n).map(([v,c])=>[+v,c*st.g*CH*4*1.2/100]).sort((a,b)=>b[1]-a[1])}
+const sw=q=>q.map(([v,n])=>`<i style="flex:${n};--c:${css(v)}"></i>`).join('');
 function panel(){
  $('yarns').innerHTML=Y.map((y,i)=>`<button data-y="${i}" aria-pressed="${i===yarn}"><span class="dot" style="--c:${y.hex}"></span><span>${y.name}<small>N3-${y.id}，${y.n} 球</small></span></button>`).join('');
  $('tone').value=Y[yarn].hex;$('toneL').textContent=`跟實物有色差的話，對著線調整「${Y[yarn].name}」`;
+ document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mix));
+ $('second').hidden=mix==='one';$('yarn2').innerHTML=Y.map((y,i)=>`<option value="${i}">${y.name}</option>`).join('');$('yarn2').value=yarn2;
+ $('mixT').textContent=mix==='one'?'一次用一種線。':yarn===yarn2?'兩色相同，請換一個第二色。':mix==='ply'?`${Y[yarn].name}和${Y[yarn2].name}各一條，併在一起當一條線織，會出現不規則的雜點。合股後約粗一倍，每公分估 2 排。`:`${Y[yarn].name}一排、${Y[yarn2].name}一排輪流織，會排成細直條。`;
  document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tool));
  $('cv').style.touchAction=tool==='area'?'manipulation':'none';
  $('comps').innerHTML=Object.entries(COMP).map(([k,c])=>`<button data-c="${k}" aria-pressed="${k===st.c}">${c[0]}</button>`).join('');
@@ -131,26 +148,35 @@ function panel(){
  $('steps').innerHTML=steps().map(s=>`<li><b>${s.range}</b><span class="sw">${sw(s.all[s.all.length>>1])}</span><span>${s.t}，${s.picks} 排</span></li>`).join('');
  const C=cols();
  $('use').innerHTML=usage().map(([v,m])=>`<li><span class="dot" style="--c:${Y[v].hex}"></span><span>${Y[v].name}</span><b>約 ${m.toFixed(1)} m／${Y[v].n*168} m</b></li>`).join('')+`<li><span class="dot" style="--c:${WARP}"></span><span>米白 1.5mm（經線 ${C} 條）</span><b>約 ${(C*.45).toFixed(1)} m／150 m</b></li>`}
-const state=()=>({st,yarn,tool,tones:Y.map(y=>y.hex)});
+const state=()=>({st,yarn,yarn2,mix,tool,tones:Y.map(y=>y.hex)});
 function show(){draw();panel();try{localStorage.setItem('weave-v1',JSON.stringify(state()))}catch{}}
 function load(d){if(!d?.st?.cells)return;
  // 舊版存檔沒有構圖欄位；沒改過的直接換成新構圖，改過的保留
  if(!COMP[d.st.c]){const now=st;st={...d.st,c:'diag'};compose();const same=JSON.stringify(st.cells)===JSON.stringify(d.st.cells);st=now;if(same)return;d.st.c='diag'}
- st=d.st;yarn=d.yarn??9;tool=d.tool||'area';d.tones?.forEach((h,i)=>{if(Y[i]&&/^#[0-9a-f]{6}$/i.test(h))Y[i].hex=h})}
+ st=d.st;yarn=d.yarn??9;yarn2=d.yarn2??0;mix=d.mix||'one';tool=d.tool||'area';d.tones?.forEach((h,i)=>{if(Y[i]&&/^#[0-9a-f]{6}$/i.test(h))Y[i].hex=h})}
+// 輪流織出來的直條要當成同一塊；連續 4 格以上兩色交錯才算
+function pair(g,i){if(!g||g[i]===undefined)return'';let a=i,b=i;
+ while(a>0&&g[a-1]!==g[a]&&(a+1>b||g[a-1]===g[a+1]))a--;
+ while(b<g.length-1&&g[b+1]!==g[b]&&(b-1<a||g[b+1]===g[b-1]))b++;
+ return b-a>2?[g[a],g[a+1]].sort((x,y)=>x-y).join():''+g[i]}
+function region(r,i){const G=st.cells,k=pair(G[r],i),seen=new Set,out=[],q=[[r,i]];
+ while(q.length){const [a,c]=q.pop(),id=a+','+c;if(seen.has(id)||pair(G[a],c)!==k)continue;seen.add(id);out.push([a,c]);q.push([a+1,c],[a-1,c],[a,c+1],[a,c-1])}return out}
 function paint(e,first){const b=$('cv').getBoundingClientRect(),i=Math.floor((e.clientX-b.left-ox)/cw),r=Math.floor((e.clientY-b.top-oy)/ch),G=st.cells;
  if(r<0||i<0||r>=G.length||i>=G[0].length){last='';return}
  const key=r+','+i;if(!first&&key===last)return;last=key;
- const old=G[r][i];
- if(tool==='area'){if(old===yarn)return;mark();const q=[[r,i]];while(q.length){const [a,c]=q.pop();if(G[a]?.[c]!==old)continue;G[a][c]=yarn;q.push([a+1,c],[a-1,c],[a,c+1],[a,c-1])}show();return}
- if(tool==='line'?G[r].every(v=>v===yarn):old===yarn)return;
+ const old=G[r][i],val=c=>mix==='ply'?ply(yarn,yarn2):mix==='alt'&&c%2?yarn2:yarn;
+ if(tool==='area'){const on=region(r,i);if(on.every(([a,c])=>G[a][c]===val(c)))return;mark();for(const [a,c] of on)G[a][c]=val(c);show();return}
+ if(tool==='line'?G[r].every((v,c)=>v===val(c)):old===val(i))return;
  if(!down){mark();down=true}
- if(tool==='line')G[r].fill(yarn);else G[r][i]=yarn;draw()}
+ if(tool==='line')G[r]=G[r].map((v,c)=>val(c));else G[r][i]=val(i);draw()}
 const cv=$('cv');let held=false;
 cv.addEventListener('click',e=>{if(tool==='area')paint(e,true)});
 cv.addEventListener('pointerdown',e=>{if(tool==='area')return;held=true;cv.setPointerCapture(e.pointerId);paint(e,true)});
 cv.addEventListener('pointermove',e=>{if(held)paint(e)});
 for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>{if(held){held=down=false;show()}});
 $('yarns').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){yarn=+b.dataset.y;show();document.querySelector(`[data-y="${yarn}"]`).focus()}});
+$('mixes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){mix=b.dataset.m;if(mix!=='one'&&yarn2===yarn)yarn2=yarn?0:1;show()}});
+$('yarn2').addEventListener('change',e=>{yarn2=+e.target.value;show()});
 $('tools').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){tool=b.dataset.t;show()}});
 const setRoles=r=>{mark();st.r=r.slice();compose();show()};
 $('schemes').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setRoles(S[b.dataset.s][1])});
