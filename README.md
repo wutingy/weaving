@@ -3,8 +3,8 @@
 框織機的配色工具與筆記。
 
 - `color-planner.html`：配色構圖工具，直接雙擊用瀏覽器開啟，不用起 server。
-- `first-coaster.html`：第一個作品「櫻粉杯墊」的織法步驟。
-- `bento-band.html`：木頭便當盒織帶的長度規劃，接一段鬆緊帶，含橫條配色與換色順序。
+- `first-coaster.html`：「櫻粉杯墊」的織法步驟。
+- `bento-band.html`：第一個作品，木頭便當盒織帶的長度規劃，接一段鬆緊帶，含橫條配色與換色順序。
 - `frame_loom_weaving_tutorials_guide.md`：框織教學整理。
 
 ## 樣式參考
