@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>便當盒織帶規劃</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1a14);--ink:light-dark(#29251c,#f0e8d8);--line:light-dark(#ddd6c6,#4a4334);--band:#b3767a;--elastic:light-dark(#6d6a62,#a9a498);--box:light-dark(#f1dcb8,#6b5534)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "Noto Sans TC","PingFang TC",sans-serif}
+header{background:#e6c493;color:#1d1a14}
+header>div,main{max-width:1000px;margin:auto;padding:32px 20px}
+h1{font-size:40px;line-height:1.15;margin:0 0 12px}h2{font-size:23px;margin:32px 0 8px}
+p{margin:0 0 10px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:nth-child(2){white-space:nowrap;font-weight:700}
+li{margin-bottom:10px}ol,ul{padding-left:1.5em}
+.in{display:flex;flex-wrap:wrap;gap:12px 24px}
+input{font:inherit;width:5.5em;padding:4px 8px;margin:0 6px;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px}
+svg{width:100%;display:block;margin:12px 0}
+#cut{max-width:460px;margin:12px auto}
+svg text{font-size:.8px;fill:var(--ink);text-anchor:middle}
+#warn{font-weight:700}
+</style></head><body>
+<header><div><h1>便當盒織帶</h1><p>繞短邊一圈，織帶蓋住盒蓋和兩個側面，鬆緊帶藏在盒底。圖案未定。</p></div></header>
+<main>
+<h2>盒子尺寸</h2>
+<p>從照片上的尺讀出來，長約 17 cm。寬和高會影響長度，請用軟尺實際繞中間一圈核對，數字不同就直接改。</p>
+<div class="in"><label>寬<input id="w" type="number" step="0.1" min="5" max="30" value="10.6">cm</label><label>高（含蓋）<input id="h" type="number" step="0.1" min="2" max="20" value="6.5">cm</label></div>
+<svg id="cut" role="img" aria-label="盒子剖面圖，織帶在上面和兩側，鬆緊帶在底部"></svg>
+<h2>長度</h2>
+<table>
+<tr><th>項目</th><th>長度</th><th>說明</th></tr>
+<tr><td>繞一圈</td><td id="loop"></td><td>（寬＋高）× 2</td></tr>
+<tr><td>織帶完成</td><td id="band"></td><td>盒蓋＋兩個側面，兩端各多約 0.3 cm 彎到盒底</td></tr>
+<tr><td>織帶下機</td><td id="off"></td><td>兩端各加 1.5 cm 縫份</td></tr>
+<tr><td>機上要織</td><td id="loom"></td><td>多織約 5%，預留下機後回縮</td></tr>
+<tr><td>鬆緊帶露出</td><td id="el"></td><td>沒拉開時的長度，套上後拉到 <span id="st"></span></td></tr>
+<tr><td>鬆緊帶剪</td><td id="ec"></td><td>兩端各加 1.5 cm 縫份</td></tr>
+</table>
+<p id="warn"></p>
+<h2>圖案可以放的位置</h2>
+<p>打開盒子前最常看到的是中間的盒蓋段，主圖案放這裡。兩側段從側面看得到，縫份會被藏起來。</p>
+<svg id="flat" role="img" aria-label="織帶攤平圖，由左到右是縫份、側面、盒蓋、側面、縫份"></svg>
+<h2>寬度與線材</h2>
+<table>
+<tr><th>項目</th><th>數量</th><th>說明</th></tr>
+<tr><td>織帶寬</td><td>約 4 cm</td><td>7 條經線，間距以 0.6 cm 估算。單數條，圖案可以左右對稱</td></tr>
+<tr><td>鬆緊帶寬</td><td>4 cm</td><td>和織帶同寬，買平織鬆緊帶</td></tr>
+<tr><td>經線</td><td>約 4 m</td><td>米白 1.5 mm</td></tr>
+<tr><td>緯線</td><td>約 7 m</td><td>2 mm 棉線，所有顏色合計，換色多就再多留</td></tr>
+</table>
+<h2>先確認再上線</h2>
+<ol>
+<li>量織布機上下框凹槽之間的距離，至少要比「機上要織」多 7 cm，上下才有空間穿線和收尾。</li>
+<li>鬆緊帶每款彈性不同。買到後先用珠針別成一圈套上盒子，不會滑、也不會勒到蓋子，再決定剪多長。</li>
+<li>織帶先織好、下機、量實際長度，最後才剪鬆緊帶。差一點都可以用鬆緊帶補回來。</li>
+</ol>
+<h2>接鬆緊帶</h2>
+<ol>
+<li>下機前，用縫線把織帶頭尾兩排緯線縫牢，避免散開。</li>
+<li>剪下後經線留約 1 cm，往背面折，不留流蘇。</li>
+<li>鬆緊帶疊在織帶背面 1.5 cm，來回縫兩道固定，蓋住折進去的經線。另一端相同，接的時候確認整圈沒有扭轉。</li>
+</ol>
+</main>
+<script>
+const $=i=>document.getElementById(i),r=v=>Math.round(v*2)/2,f=v=>+v.toFixed(1);
+function go(){
+ const W=+$('w').value,H=+$('h').value;if(!(W>=5&&H>=2))return;
+ const loop=2*(W+H),band=r(W+2*H+.6),st=loop-band,el=r(st*.75),off=band+3,loom=r(off*1.05),side=(band-W)/2;
+ for(const [k,v] of Object.entries({loop,band,off,loom,el,st,ec:el+3}))$(k).textContent=(k==='loop'||k==='st'?'約 ':'')+f(v)+' cm';
+ $('warn').textContent=loom>30?'機上要織的長度超過 30 cm，這台織布機可能放不下，要改成分兩片織。':'';
+ const t=(x,y,s)=>`<text x="${x}" y="${y}">${s}</text>`,l=(d,c,e='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width=".45" ${e}/>`,u=W/2-st/2;
+ $('cut').setAttribute('viewBox',`-4 -2 ${W+8} ${H+4}`);
+ $('cut').innerHTML=`<rect width="${W}" height="${H}" rx=".3" fill="var(--box)"/>`+l(`M${u} ${H+.25}H-.25V-.25H${W+.25}V${H+.25}H${W-u}`,'var(--band)')+l(`M${u} ${H+.25}H${W-u}`,'var(--elastic)','stroke-dasharray=".5 .25"')+t(W/2,-.9,`織帶 ${f(band)} cm`)+t(W/2,H+1.5,`鬆緊帶（拉開後）${f(st)} cm`)+t(W/2,H/2+.3,'便當盒剖面')+t(-2.1,H/2+.3,`高 ${f(H)}`)+t(W/2,1.3,`寬 ${f(W)}`);
+ let x=0,s='';for(const [n,v,o] of [['縫份',1.5,.3],['側面',side,.65],['盒蓋',W,1],['側面',side,.65],['縫份',1.5,.3]]){s+=`<rect x="${x}" y="0" width="${v}" height="4" fill="var(--band)" opacity="${o}" stroke="var(--bg)" stroke-width=".08"/>`+t(x+v/2,5,n)+t(x+v/2,6,f(v));x+=v}
+ $('flat').setAttribute('viewBox',`-.5 -.3 ${off+1} 6.8`);$('flat').innerHTML=s}
+$('w').oninput=$('h').oninput=go;go();
+</script>
+</body></html>
