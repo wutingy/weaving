@@ -90,9 +90,12 @@ const dashes=(C,R)=>{const g=Array.from({length:R},()=>Array(C).fill(0)),q=[1,5,
 const diamond=(C,R)=>{const m=(R-1)/2,c=(C-1)/2;return Array.from({length:R},(_,y)=>{const d=Math.abs(y-m),e=y===1||y===R-2,w=C*.38*(1-d/(R*.3));
  return Array.from({length:C},(_,x)=>e?1:Math.abs(x-c)<=(d<.6?C*.4:w)&&d<R*.3?(d<.6?1:0):7)})};
 const MIXS=[[4,'s',6],[9,'s',ply(5,6)],[4,'s',5],[1,'s',0],[7,'v',6,5],[1,'s',0],[4,'s',3],[9,'s',ply(2,3)],[4,'s',2],[1,'s',0],[7,'v',3,2],[1,'s',0]];
-const COMP={band:['拼色格紋',6,25,stack(BAND)],dash:['米底短線',6,22,dashes],dia:['中央菱形',10,12,diamond],diag:['斜切色塊',12,25,stack(DIAG)],mix:['混織試片',8,26,stack(MIXS)]};
+const COAST=[[6,'s',ply(0,7)],[3,'s',0],[11,'s',7]];
+const SC=[['暗橄欖',6],['丈青',1],['芥末黃',9]].map(([n,v])=>[n,[0,1,4,5,9,3,2,v],[v,v,0,ply(0,v)]]);
+const COMP={band:['拼色格紋',6,25,stack(BAND)],dash:['米底短線',6,22,dashes],dia:['中央菱形',10,12,diamond],diag:['斜切色塊',12,25,stack(DIAG)],mix:['混織試片',8,26,stack(MIXS)],coast:['三段杯墊',10,10,stack(COAST),SC]};
 let st={c:'band',w:6,h:25,g:.6,r:S[0][1].slice(),cells:null},yarn=9,yarn2=0,mix='one',tool='area',undo=[],redo=[],ox=0,oy=0,cw=0,ch=0,down=false,last='';
 const cols=()=>Math.max(4,Math.round(st.w/st.g)),rows=()=>Math.round(st.h/CH);
+const list=()=>COMP[st.c][4]||S;
 function compose(){st.cells=COMP[st.c][3](cols(),rows()).map(a=>a.map(v=>{const [m,n]=parts(v).map(i=>st.r[i]);return n===undefined?m:ply(m,n)}))}
 const copy=()=>JSON.parse(JSON.stringify(st));
 function mark(){undo.push(copy());if(undo.length>60)undo.shift();redo=[]}
@@ -142,7 +145,7 @@ function panel(){
  document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tool));
  $('cv').style.touchAction=tool==='area'?'manipulation':'none';
  $('comps').innerHTML=Object.entries(COMP).map(([k,c])=>`<button data-c="${k}" aria-pressed="${k===st.c}">${c[0]}</button>`).join('');
- $('schemes').innerHTML=S.map((s,i)=>`<button data-s="${i}" aria-pressed="${s[1].join()===st.r.join()}"><span class="bar">${s[1].map(v=>`<i style="--c:${Y[v].hex}"></i>`).join('')}</span>${s[0]}</button>`).join('');
+ $('schemes').innerHTML=list().map((s,i)=>`<button data-s="${i}" aria-pressed="${s[1].join()===st.r.join()}"><span class="bar">${(s[2]||s[1]).map(v=>`<i style="--c:${css(v)}"></i>`).join('')}</span>${s[0]}</button>`).join('');
  for(const k of 'whg')$(k).value=st[k];
  $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
  $('steps').innerHTML=steps().map(s=>`<li><b>${s.range}</b><span class="sw">${sw(s.all[s.all.length>>1])}</span><span>${s.t}，${s.picks} 排</span></li>`).join('');
@@ -179,8 +182,8 @@ $('mixes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(
 $('yarn2').addEventListener('change',e=>{yarn2=+e.target.value;show()});
 $('tools').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){tool=b.dataset.t;show()}});
 const setRoles=r=>{mark();st.r=r.slice();compose();show()};
-$('schemes').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setRoles(S[b.dataset.s][1])});
-$('comps').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;mark();const k=b.dataset.c;st.c=k;st.w=Math.round(COMP[k][1]);st.h=Math.round(COMP[k][2]);compose();show();document.querySelector(`[data-c="${k}"]`).focus()});
+$('schemes').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setRoles(list()[b.dataset.s][1])});
+$('comps').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;mark();const k=b.dataset.c,was=list();st.c=k;if(list()!==was)st.r=list()[0][1].slice();st.w=Math.round(COMP[k][1]);st.h=Math.round(COMP[k][2]);compose();show();document.querySelector(`[data-c="${k}"]`).focus()});
 $('rand').onclick=()=>{const a=[1,2,3,4,5,6,7,8,9];for(let i=8;i;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}setRoles([0,...a.slice(0,7)])};
 const step=(a,b)=>{if(a.length){b.push(copy());st=a.pop();show()}};
 $('undo').onclick=()=>step(undo,redo);$('redo').onclick=()=>step(redo,undo);
