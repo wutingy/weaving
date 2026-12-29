@@ -24,6 +24,7 @@
 
 ## 工具
 
+- 便當盒織帶的瓦楞板織布板：[列印用 PDF](bento-loom.pdf)、[網頁版](bento-loom.html)
 - [配色工具](color-planner.html)
 
 HTML 檔要 clone 到本機，直接雙擊用瀏覽器開啟，不用起 server。
