@@ -18,6 +18,7 @@
 ## 筆記
 
 - [織布機與線材](notes/loom-and-yarn.md)：現有工具、線色、這台能織什麼、選線
+- [臺灣線材網站](notes/yarn-shops.md)：毛線、經線、繡線、織布機去哪買
 - [樣式參考](notes/style-references.md)：Pinterest 板與偏好
 - [框織教學整理](notes/tutorials.md)：中英文影片、關鍵字、術語
 
